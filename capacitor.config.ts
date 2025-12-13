@@ -5,9 +5,9 @@ const config: CapacitorConfig = {
   appName: 'YouTubeApp',
   webDir: 'public',
   server: {
-    // url: 'https://yamerulab.jp', // Production
-    url: 'http://localhost:3000', // Local Development
-    cleartext: true,
+    url: 'https://app.yamerulab.jp', // Production
+    // url: 'http://localhost:3000', // Local Development
+    // cleartext: true,
   },
   plugins: {
     GoogleAuth: {
