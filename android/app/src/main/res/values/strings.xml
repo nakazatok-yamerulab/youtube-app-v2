@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">YouTubeApp</string>
+    <string name="title_activity_main">YouTubeApp</string>
+    <string name="package_name">jp.yamerulab.app</string>
+    <string name="custom_url_scheme">jp.yamerulab.app</string>
+</resources>

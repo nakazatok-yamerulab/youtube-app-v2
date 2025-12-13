@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { Channel, Video } from "@/lib/youtube";
 import { fetchVideos } from "@/app/feed/actions";
-import { Loader2, ArrowLeft, PlayCircle, X } from "lucide-react";
+import { Loader2, ArrowLeft, PlayCircle, X, Settings, LogOut } from "lucide-react";
+import { signOut } from "next-auth/react";
+import DetoxOverlay from "./DetoxOverlay";
+import DetoxSettingsModal from "./DetoxSettingsModal";
 
 export default function Feed({ channels }: { channels: Channel[] }) {
     const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null);
@@ -12,17 +15,25 @@ export default function Feed({ channels }: { channels: Channel[] }) {
     const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
     const [nextPageToken, setNextPageToken] = useState<string | undefined>(undefined);
 
+    // Detox State
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [isDetoxBlocked, setIsDetoxBlocked] = useState(false);
+
     const handleSelectChannel = async (channel: Channel) => {
         setSelectedChannel(channel);
         setLoading(true);
         setVideos([]);
         setNextPageToken(undefined);
+        setIsDetoxBlocked(false); // Reset on new selection attempt
         try {
             const response = await fetchVideos(channel.id);
             setVideos(response.videos);
             setNextPageToken(response.nextPageToken);
-        } catch (error) {
+        } catch (error: any) {
             console.error("Failed to fetch videos", error);
+            if (error.message === "DETOX_ACTIVE" || error.message?.includes("DETOX_ACTIVE")) {
+                setIsDetoxBlocked(true);
+            }
         } finally {
             setLoading(false);
         }
@@ -34,8 +45,11 @@ export default function Feed({ channels }: { channels: Channel[] }) {
             const response = await fetchVideos(selectedChannel.id, nextPageToken);
             setVideos((prev) => [...prev, ...response.videos]);
             setNextPageToken(response.nextPageToken);
-        } catch (error) {
+        } catch (error: any) {
             console.error("Failed to load more videos", error);
+            if (error.message === "DETOX_ACTIVE" || error.message?.includes("DETOX_ACTIVE")) {
+                setIsDetoxBlocked(true);
+            }
         }
     };
 
@@ -43,17 +57,22 @@ export default function Feed({ channels }: { channels: Channel[] }) {
         setSelectedChannel(null);
         setVideos([]);
         setNextPageToken(undefined);
+        setIsDetoxBlocked(false);
     };
 
     return (
-        <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+        <div className="flex h-[calc(100vh-4rem)] overflow-hidden relative">
+            {/* Detox Components */}
+            <DetoxSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+            {isDetoxBlocked && <DetoxOverlay />}
+
             {/* Sidebar / Channel List */}
             <aside
-                className={`w-full md:w-80 flex-shrink-0 overflow-y-auto border-r border-gray-200 bg-white transition-all 
-          ${selectedChannel ? "hidden md:block" : "block"}
+                className={`w-full md:w-80 flex-shrink-0 flex flex-col border-r border-gray-200 bg-white transition-all 
+          ${selectedChannel ? "hidden md:flex" : "flex"}
         `}
             >
-                <div className="p-4">
+                <div className="p-4 flex-1 overflow-y-auto">
                     <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
                         登録チャンネル ({channels.length})
                     </h2>
@@ -80,6 +99,24 @@ export default function Feed({ channels }: { channels: Channel[] }) {
                             </button>
                         ))}
                     </div>
+                </div>
+
+                {/* User Footer */}
+                <div className="p-4 border-t border-gray-100 bg-gray-50 space-y-2">
+                    <button
+                        onClick={() => setIsSettingsOpen(true)}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 transition-colors"
+                    >
+                        <Settings className="h-5 w-5" />
+                        Settings
+                    </button>
+                    <button
+                        onClick={() => signOut()}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+                    >
+                        <LogOut className="h-5 w-5" />
+                        Logout
+                    </button>
                 </div>
             </aside>
 
