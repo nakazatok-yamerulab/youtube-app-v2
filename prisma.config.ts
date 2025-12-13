@@ -10,6 +10,12 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("POSTGRES_PRISMA_URL"),
+    // In Prisma 7, the CLI uses this URL for migrations.
+    // Ensure POSTGRES_PRISMA_URL is set to the direct connection URL (non-pooling) for CLI operations if needed,
+    // or rely on Prisma to handle it if using a driver adapter.
+    // However, since we are using prisma-client-js with library engine, we typically provide the connection string here.
+    // For Vercel/Neon, we should use the non-pooling URL for migrations (CLI) and pooling for runtime (Client).
+    // BUT: prisma.config.ts is for CLI. So we should use the Direct URL here.
+    url: env("POSTGRES_URL_NON_POOLING"),
   },
 });
